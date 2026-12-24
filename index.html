@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#bfe6ff">
+<meta name="description" content="Bâtis un empire du transport : métro, bus, tram, RER, TGV et avions, de Guémar aux mégapoles du monde entier.">
+<title>Tycoon Métro</title>
+<link rel="stylesheet" href="style-3d953ee0b1.css">
+<link rel="icon" href="favicon.ico" sizes="any">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Métro">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="icon" type="image/svg+xml" href="icones/favicon.svg">
+<link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
+<script>if(/^https?:$/.test(location.protocol)){document.head.insertAdjacentHTML('beforeend','<link rel="manifest" href="manifest.webmanifest">');if('serviceWorker'in navigator)addEventListener('load',function(){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(function(r){return r.update()}).catch(function(){});if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){})})}</script>
+<script defer src="jeu-83230e520e.js"></script>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="topbar" class="hud">
+  <button class="stat city" id="city-stat" title="Ville active : ouvrir la carte du monde"><span id="city-flag">🏝️</span><b id="city-name">—</b></button>
+  <div class="stat" title="Trésorerie de l'entreprise"><span class="ico">🪙</span><b id="money">0</b></div>
+  <div class="stat" title="Jour, saison et heure"><span class="ico" id="season-ico">🌸</span><b id="clock">Jour 1 · 07:30</b><span id="weather-ico"></span></div>
+  <div class="stat" id="stat-rep" title="Bonheur des habitants de cette ville"><span class="ico">😊</span><div class="bar"><div id="rep-bar"></div></div><b id="rep">60 %</b></div>
+  <div class="stat" id="stat-delivered" title="Voyageurs transportés dans cette ville"><span class="ico">🧍</span><b id="delivered">0</b></div>
+  <div id="event-badges"></div>
+  <div class="tb-break"></div>
+  <div class="speeds" role="group" aria-label="Vitesse du temps">
+    <button data-speed="0" title="Pause (Espace)" aria-label="Pause">⏸</button>
+    <button data-speed="1" class="on" title="Vitesse normale" aria-label="Vitesse normale">▶</button>
+    <button data-speed="2" title="Rapide" aria-label="Vitesse rapide">⏩</button>
+    <button data-speed="4" title="Très rapide" aria-label="Vitesse très rapide">⏭</button>
+  </div>
+  <button class="topbtn" id="btn-world" title="Carte du monde (M)" aria-label="Carte du monde">🌍</button>
+  <button class="topbtn" id="btn-company" title="Bureau du PDG (B)" aria-label="Bureau du PDG">🏢<span class="dot" id="company-dot"></span></button>
+  <button class="topbtn" id="btn-settings" title="Réglages" aria-label="Réglages">⚙️</button>
+</div>
+
+<div id="toolbar" class="hud" role="toolbar" aria-label="Outils de construction">
+  <button data-tool="look" title="Regarder (1)" aria-label="Regarder"><span>🖐️</span><small>Regarder</small><kbd>1</kbd></button>
+  <button data-tool="station" class="on" title="Station (2)" aria-label="Station"><span>🚉</span><small>Station</small><kbd>2</kbd></button>
+  <button data-tool="bus" title="Ligne de bus et arrêts (9)" aria-label="Ligne de bus et arrêts"><span>🚌</span><small>Bus</small><kbd>9</kbd></button>
+  <button data-tool="tram" title="Tramway et arrêts (0)" aria-label="Tramway et arrêts"><span>🚋</span><small>Tram</small><kbd>0</kbd></button>
+  <button data-tool="line" title="Métro aérien (3)" aria-label="Métro aérien"><span>〰️</span><small>Aérien</small><kbd>3</kbd></button>
+  <button data-tool="metro" title="Métro souterrain (4)" aria-label="Métro souterrain"><span>🚇</span><small>Métro</small><kbd>4</kbd></button>
+  <button data-tool="rer" title="RER vers la banlieue (R)" aria-label="RER vers la banlieue"><span>🚆</span><small>RER</small><kbd>R</kbd></button>
+  <button data-tool="bridge" title="Pont (5)" aria-label="Pont"><span>🌉</span><small>Pont</small><kbd>5</kbd></button>
+  <button data-tool="gare" title="Grande gare (7)" aria-label="Grande gare"><span>🚄</span><small>Gare</small><kbd>7</kbd></button>
+  <button data-tool="airport" title="Aéroport (8)" aria-label="Aéroport"><span>✈️</span><small>Aéroport</small><kbd>8</kbd></button>
+  <button data-tool="demolish" title="Démolir (6)" aria-label="Démolir"><span>🧹</span><small>Démolir</small><kbd>6</kbd></button>
+  <button id="btn-under" class="toggle" title="Vue souterraine (U)" aria-label="Vue souterraine"><span>🕳️</span><small>Sous-sol</small><kbd>U</kbd></button>
+  <button id="btn-data" class="toggle" title="Valeur foncière et densité (V)" aria-label="Valeur foncière et densité"><span>📊</span><small>Données</small><kbd>V</kbd></button>
+</div>
+
+<button id="btn-panel" class="hud" aria-controls="panel" aria-expanded="true" title="Replier le panneau (P)" aria-label="Panneau : réseau, missions, objectifs, recherche"><span class="bp-i">📋</span><span class="dot" id="panel-dot"></span></button>
+<div id="panel" class="hud">
+  <div class="tabs">
+    <button data-tab="lines" class="on">🚆<small>Réseau</small></button>
+    <button data-tab="missions">🎯<small>Missions</small><span class="dot" id="missions-dot"></span></button>
+    <button data-tab="goals">⭐<small>Objectifs</small></button>
+    <button data-tab="research">🔬<small>R&amp;D</small></button>
+  </div>
+  <div id="tab-lines" class="tab on"></div>
+  <div id="tab-missions" class="tab"></div>
+  <div id="tab-goals" class="tab"></div>
+  <div id="tab-research" class="tab"></div>
+</div>
+
+<div id="hint" class="hud"></div>
+
+<div id="draw-bar" class="hud" role="group" aria-label="Tracé de la ligne">
+  <div class="db-text"><b id="draw-name"></b><span id="draw-help"></span></div>
+  <button id="draw-ok" class="big green">✔ Terminer la ligne</button>
+  <button id="draw-cancel" class="big soft">↩ Annuler</button>
+</div>
+<div id="legend-data" class="legend-data hud"><b>📊 Valeur foncière</b><div class="grad"></div><div class="muted">faible → forte · hauteur = densité (niveau 1 à 3)</div></div>
+<div id="toasts" role="status" aria-live="polite"></div>
+<div id="floats"></div>
+<div id="tooltip"></div>
+<div id="fps" hidden></div>
+
+<div id="corner" class="hud">
+  <button id="btn-music" title="Musique" aria-label="Musique">🎵</button>
+  <button id="btn-sfx" title="Effets sonores" aria-label="Effets sonores">🔊</button>
+  <button id="btn-save" title="Sauvegarder" aria-label="Sauvegarder">💾</button>
+  <button id="btn-help" title="Aide" aria-label="Aide">❓</button>
+  <button id="btn-menu" title="Menu principal" aria-label="Menu principal">🏠</button>
+</div>
+
+<div id="menu" class="modal show" aria-label="Menu principal">
+  <div class="card wide">
+    <div class="logo">🚇</div>
+    <h1>Tycoon Métro</h1>
+    <p class="sub">Bâtis un empire du transport : du petit métro de Guémar aux mégapoles du monde entier.</p>
+
+    <div id="menu-home" class="menu-page on">
+      <div class="menu-buttons">
+        <button id="m-tuto" class="big green">🎓 Prise en main : apprendre à jouer</button>
+        <button id="m-continue" class="big alt" style="display:none">▶️ Continuer ma partie</button>
+        <button id="m-career" class="big">🌍 Nouvelle carrière mondiale</button>
+        <button id="m-free" class="big soft">🏝️ Île libre (bac à sable)</button>
+      </div>
+      <div class="menu-foot"><button id="m-settings" class="btn">⚙️ Réglages</button><button id="m-help" class="btn">❓ Comment jouer</button></div>
+      <p class="keys only-touch">Un doigt : déplacer · Deux doigts : zoomer et tourner · Toucher : construire</p>
+      <p class="keys only-mouse">Clic gauche glissé : déplacer · Clic droit glissé : tourner · Molette : zoom · Échap : annuler</p>
+      <p class="version">Tycoon Métro V6</p>
+    </div>
+
+    <div id="menu-tuto" class="menu-page">
+      <p class="tuto-intro">🚇 Salut, moi c'est <b>Momo</b> ! Je t'emmène à <b>El Oued</b> pour tout t'apprendre, en jouant vraiment : stations, lignes, métro, bus, tram, RER, ponts, gare, aéroport, entreprise et globe.<br><span class="muted">Environ 20 minutes. L'interface est bridée : seul ce que je te montre fonctionne, et c'est moi qui offre l'argent. Tu peux t'arrêter à la fin de n'importe quel chapitre.</span></p>
+      <div id="tuto-cards" class="tuto-cards"></div>
+      <div class="row sticky">
+        <button id="tuto-back" class="big soft">Je connais déjà le jeu</button>
+        <button id="tuto-go" class="big green">🎓 C'est parti !</button>
+      </div>
+    </div>
+
+    <div id="menu-new" class="menu-page">
+      <div id="f-tuto-note" class="tuto-note">🎓 Première partie ? La <button id="f-tuto-go" class="linkish">prise en main guidée</button> t'apprend tout en jouant.</div>
+      <div class="form-row">
+        <label>Nom de ta compagnie <input id="f-name" maxlength="28" value="Métro Doux" autocomplete="off" spellcheck="false" enterkeyhint="done"></label>
+        <div id="f-colors" class="swatches" role="group" aria-label="Couleur de la compagnie"></div>
+      </div>
+      <div class="size-title">Niveau de difficulté</div>
+      <div id="f-diff" class="diff-grid"></div>
+      <div id="f-free" style="display:none">
+        <div class="size-title">Taille de l'île</div>
+        <div id="sizes" class="choice-row">
+          <button data-size="small"><span>🏡</span><b>Petite</b><small>Un village douillet</small></button>
+          <button data-size="medium" class="on"><span>🏘️</span><b>Moyenne</b><small>Une jolie ville</small></button>
+          <button data-size="large"><span>🏙️</span><b>Grande</b><small>Une vraie métropole</small></button>
+          <button data-size="huge"><span>🌆</span><b>Mégapole</b><small>Gigantesque !</small></button>
+        </div>
+        <div class="size-title">Climat</div>
+        <div id="climates" class="choice-row"></div>
+      </div>
+      <div class="row sticky">
+        <button id="f-back" class="big soft">← Retour</button>
+        <button id="f-go" class="big">Fonder ma compagnie ✨</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="help" class="modal" role="dialog" aria-modal="true" aria-label="Aide" data-esc>
+  <div class="card wide">
+    <button class="close corner-x" data-dismiss aria-label="Fermer l'aide" title="Fermer (Échap)">✕</button>
+    <h2>📖 Comment jouer</h2>
+    <ol class="help-list">
+      <li><b>🚉 Stations</b> : pose-les sur les routes. Elles prennent la couleur du quartier : <span class="chip" style="--c:#ff8fab">● Maisons</span> <span class="chip" style="--c:#6fa8ff">■ Bureaux</span> <span class="chip" style="--c:#ffc23d">▲ Boutiques</span> <span class="chip" style="--c:#52cc7a">◯ Parcs</span></li>
+      <li><b>〰️ Lignes aériennes</b> : elles suivent les rues. <b>🚇 Métro souterrain</b> : il va tout droit, même sous l'eau, mais coûte plus cher. La touche <b>U</b> active la vue souterraine.</li>
+      <li><b>🚌 Bus</b> (9) et <b>🚋 Tramway</b> (0) : clique sur les routes pour poser les arrêts et tracer la ligne d'un même geste. Les bus coûtent trois fois rien mais restent coincés dans les bouchons (recherche « Voies réservées ») ; le tram transporte deux fois plus de monde et se faufile. Bus et trams s'arrêtent aussi aux stations : crée des <b>pôles d'échanges</b> !</li>
+      <li><b>🚆 RER</b> (R) : très rapide et très capacitaire, il file en tunnel profond sous la ville et en viaduc sur la mer. Relie-le aux <b>portes régionales 🏘️</b> au bord de la carte : ce sont les vraies villes voisines (Blida pour Alger, Guémar pour El Oued, Versailles pour Paris…). Les banlieusards arrivent en masse le matin et paient plus cher.</li>
+      <li><b>🛤️ Règles du réseau</b> : les arrêts de bus et de tram se posent sur une rue droite, pas sur un carrefour. Une ligne ne repasse jamais par une rue qu'elle emprunte déjà, et le métro et le RER ne se croisent pas eux-mêmes ni ne font de virage trop serré. Deux lignes qui se croisent passent à des <b>niveaux différents</b>. Chaque ligne accepte un nombre limité de véhicules : si elle est saturée, prolonge-la.</li>
+      <li><b>🔀 Itinéraires</b> : chaque voyageur choisit le trajet le plus rapide, quitte à changer de mode. Un bus pris dans les bouchons perd ses clients au profit du tram ou du métro.</li>
+      <li><b>🌉 Ponts</b> : relie les îles satellites pour faire grandir la ville.</li>
+      <li><b>🎯 Missions</b>, <b>⭐ Objectifs</b>, <b>🏅 Succès</b> et <b>🔬 R&amp;D</b> : ils te font progresser et gagner du prestige.</li>
+      <li><b>🏢 Bureau du PDG</b> : finances, prêts, bourse, personnel et salaires, politique (maire, élections, lois), justice (procès, appels) et journal.</li>
+      <li><b>🌍 Globe terrestre</b> (touche M) : fais tourner la Terre à la souris, réponds aux appels d'offres, rachète tes concurrents et conquiers plus de 230 villes réelles, d'Alger à Tokyo, d'El Oued à Guémar.</li>
+      <li><b>🚄 Grande gare</b> (7) sur un carrefour et <b>✈️ aéroport</b> (8) sur une île artificielle : relie-les au métro, puis crée des <b>lignes TGV</b> et des <b>lignes aériennes</b> entre tes villes depuis le globe.</li>
+      <li><b>🏙️ Densification</b> : près des stations bien desservies, les maisons deviennent des immeubles puis des tours. La touche <b>V</b> montre la valeur foncière. Plus le métro est efficace, moins il y a de voitures et d'embouteillages.</li>
+      <li>Les saisons changent tous les 6 jours. Pluie, neige, canicule et tempêtes de sable modifient le comportement du réseau.</li>
+    </ol>
+    <div class="row sticky"><button class="big soft" id="btn-tuto-help">🎓 Refaire la prise en main</button><button class="big" id="help-close">Compris !</button></div>
+  </div>
+</div>
+
+<div id="decision" class="modal" role="dialog" aria-modal="true" aria-label="Décision à prendre">
+  <div class="card">
+    <div class="logo" id="dec-icon">⚠️</div>
+    <h2 id="dec-title">Décision</h2>
+    <p id="dec-text"></p>
+    <div id="dec-choices" class="choices"></div>
+  </div>
+</div>
+
+<div id="company" class="modal" role="dialog" aria-modal="true" aria-label="Bureau du PDG" data-esc>
+  <div class="card dash">
+    <div class="dash-head">
+      <div id="dash-title"></div>
+      <button class="close" data-close="company" data-dismiss aria-label="Fermer le bureau" title="Fermer (Échap)">✕</button>
+    </div>
+    <div class="dash-tabs" id="dash-tabs">
+      <button data-dtab="overview" class="on">📊 Vue d'ensemble</button>
+      <button data-dtab="finance">💰 Finances</button>
+      <button data-dtab="staff">👷 Personnel</button>
+      <button data-dtab="politics">🏛️ Politique</button>
+      <button data-dtab="justice">⚖️ Justice</button>
+      <button data-dtab="trophies">🏅 Succès</button>
+      <button data-dtab="journal">📰 Journal</button>
+    </div>
+    <div id="dash-body"></div>
+  </div>
+</div>
+
+<div id="worldview">
+  <div id="globe-labels"></div>
+  <div class="wv-head">
+    <div id="wv-title">🌍 Le monde</div>
+    <div class="map-zooms">
+      <button data-zoom="world">Monde</button>
+      <button data-zoom="europe">Europe</button>
+      <button data-zoom="maghreb">Maghreb</button>
+      <button data-zoom="algeria">🇩🇿 Algérie</button>
+      <button data-zoom="africa">Afrique</button>
+      <button data-zoom="asia">Asie</button>
+      <button data-zoom="americas">Amériques</button>
+      <button data-zoom="oceania">Océanie</button>
+    </div>
+    <button class="close" id="wv-close" title="Retour à la ville (M)" aria-label="Fermer la carte du monde">✕</button>
+  </div>
+  <div id="map-side"></div>
+  <div id="map-legend"></div>
+  <div id="globe-tip"></div>
+</div>
+
+<div id="tuto-hole"></div>
+<div id="tuto-bubble" role="region" aria-label="Prise en main">
+  <div class="tb-head"><span class="tb-mascot">🚇</span><div class="tb-names"><b id="tb-title"></b><small id="tb-progress"></small></div><button id="tb-quit" title="Quitter la prise en main" aria-label="Quitter la prise en main">✕</button></div>
+  <div class="tb-track"><div id="tb-bar"></div></div>
+  <div id="tb-text" aria-live="polite"></div>
+  <div class="tb-foot"><button id="tb-auto" class="linkish">Je suis bloqué, fais-le pour moi</button><button id="tb-next" class="big">Suivant</button></div>
+</div>
+
+<div id="gameover" class="modal" role="dialog" aria-modal="true" aria-label="Fin de partie">
+  <div class="card">
+    <div class="logo">💀</div>
+    <h2>Faillite</h2>
+    <p id="go-text"></p>
+    <div class="row"><button class="big" id="go-restart">Recommencer</button></div>
+  </div>
+</div>
+
+<div id="settings" class="modal" role="dialog" aria-modal="true" aria-label="Réglages" data-esc>
+  <div class="card wide">
+    <button class="close corner-x" data-dismiss aria-label="Fermer les réglages" title="Fermer (Échap)">✕</button>
+    <h2>⚙️ Réglages</h2>
+    <div id="settings-body"></div>
+  </div>
+</div>
+
+<div id="confirm" class="modal" role="alertdialog" aria-modal="true" aria-labelledby="cf-title" data-esc>
+  <div class="card small">
+    <h2 id="cf-title"></h2>
+    <p id="cf-text"></p>
+    <div class="row"><button class="big soft" id="cf-no" data-dismiss>Annuler</button><button class="big" id="cf-yes">Oui</button></div>
+  </div>
+</div>
+
+</body>
+</html>
